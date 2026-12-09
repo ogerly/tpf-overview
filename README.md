@@ -1,3 +1,12 @@
+---
+title: AUGUR — TPF Research Overview
+emoji: 🪶
+colorFrom: blue
+colorTo: indigo
+sdk: static
+pinned: false
+---
+
 # TPF — AUGUR · Tiefpassfilter-Forschung · Übersicht
 
 **Eine Seite nach außen** (WP-055): Vorhaben · Countdown (nächstes Modell **AUGUR v1.1** nach **E1, 31.03.2027**) ·
