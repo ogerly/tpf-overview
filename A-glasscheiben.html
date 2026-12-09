@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TPF-4D · A — Glasscheiben</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+'use strict';
+/* =====================================================================
+   TPF-4D · ANSICHT A — GLASSCHEIBEN
+   Zeiteinheit = Tiefe: 3 transparente Ebenen (1m / 30m / 1h) als Glasplatten.
+   Basis: reference/4d-style-example.md (Claude, 2026-12-07) — Vorlage A.
+   OFFENE AUFGABE (WP-2026-12-07, 4D-2): MA-identität über die Ebenen
+   hinweg kenntlich machen (Farbe/Strichmuster je MA, konstant über Ebenen).
+   ===================================================================== */
+
+/* ===== Konfiguration ===== */
+const PER = [20, 50, 100, 200];
+const LAY = [
+  {id: '1m',  r: 1,  W: 200, rgb: [77, 208, 225]},
+  {id: '30m', r: 30, W: 140, rgb: [255, 179, 0]},
+  {id: '1h',  r: 60, W: 140, rgb: [240, 98, 146]},
+];
+const UP = '#26a69a', DN = '#ef5350';
+const UPC = [38, 166, 154], DNC = [239, 83, 80];
+const U0 = 0.01, U1 = 0.915, Y0V = 0.62;   // jetzt = (U1, Y0V) in jeder Ebene
+const MAA = [1, .85, .7, .55], MAW = [1, 1.3, 1.7, 2.1];
+const MACOL = [[135, 206, 250], [255, 220, 60], [255, 160, 40], [235, 70, 70]];  // 4D-7 (NUTZER, „immer"): MA20 hellblau · MA50 gelb · MA100 orange · MA200 rot
+const PAIRS = [[0, 1], [1, 2], [2, 3], [0, 3]];
+const TAU = Math.PI * 2;
+const n = 24000;
+
+/* ===== Demo-Daten (deterministisch, Form wie in den Screenshots) ===== */
+function mk(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const rnd = mk(20261207);
+const randn = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const CP = [[24000,61000],[9000,60000],[7000,58000],[6000,54500],[5500,55200],[4500,52000],[3700,53200],[3000,48500],[2400,47800],[2000,43500],[1500,44200],[1100,42000],[600,42800],[250,43600],[0,46500]];
+function trend(T) {
+  for (let i = 0; i < CP.length - 1; i++) {
+    const a = CP[i], b = CP[i + 1];
+    if (T <= a[0] && T >= b[0]) { const f = (a[0] - T) / (a[0] - b[0]); return a[1] + (b[1] - a[1]) * (f * f * (3 - 2 * f) * .6 + f * .4); }
+  }
+  return 46500;
+}
+const M = new Array(n);
+{
+  let x1 = 0, x2 = 0, prev = trend(n - 1);
+  for (let i = 0; i < n; i++) {
+    const T = n - 1 - i, vol = (T < 6000 && T > 900) ? 2.2 : 1;
+    x1 += -.01 * x1 + randn() * 9 * vol; x2 += -.0008 * x2 + randn() * 5 * vol;
+    const c = trend(T) + x1 + x2, o = prev;
+    M[i] = {o, c, h: Math.max(o, c) + Math.abs(randn()) * 6 * vol, l: Math.min(o, c) - Math.abs(randn()) * 6 * vol};
+    prev = c;
+  }
+}
+LAY.forEach(L => {
+  const r = L.r, m = Math.floor(n / r), B = [];
+  for (let k = 0; k < m; k++) {
+    let h = -1e9, l = 1e9;
+    for (let q = k * r; q < k * r + r; q++) { if (M[q].h > h) h = M[q].h; if (M[q].l < l) l = M[q].l; }
+    B.push({o: M[k * r].o, h, l, c: M[k * r + r - 1].c});
+  }
+  L.B = B; L.P = new Float64Array(m + 1);
+  for (let k = 0; k < m; k++) L.P[k + 1] = L.P[k] + B[k].c;
+});
+
+/* ===== Schnappschuss zum Zeitpunkt t (laufende Kerze wird live mitgeführt) ===== */
+function snap(t) {
+  const cur = M[t].c, layers = [];
+  LAY.forEach(L => {
+    const r = L.r, k = Math.floor(t / r), W = L.W, bars = [], ma = PER.map(() => new Float64Array(W).fill(NaN));
+    for (let q = 0; q < W; q++) {
+      const j = k - W + 1 + q; let b;
+      if (j < k) b = L.B[j];
+      else { let h = -1e9, l = 1e9; for (let z = k * r; z <= t; z++) { if (M[z].h > h) h = M[z].h; if (M[z].l < l) l = M[z].l; } b = {o: M[k * r].o, h, l, c: cur}; }
+      bars.push(b);
+      PER.forEach((p, pi) => { if (j + 1 - p < 0) return; ma[pi][q] = j < k ? (L.P[j + 1] - L.P[j + 1 - p]) / p : (L.P[k] - L.P[k + 1 - p] + cur) / p; });
+    }
+    layers.push({L, W, bars, ma});
+  });
+  return {cur, layers};
+}
+
+/* Kurs-Verankerung: jede Ebene bekommt ihren eigenen Maßstab, der aktuelle Kurs liegt überall auf Y0V */
+function prep(S, reset) {
+  S.layers.forEach(Y => {
+    const L = Y.L, W = Y.W;
+    let hi = -1e9, lo = 1e9;
+    Y.bars.forEach(b => { if (b.h > hi) hi = b.h; if (b.l < lo) lo = b.l; });
+    Y.ma.forEach(a => { for (const v of a) if (v === v) { if (v > hi) hi = v; if (v < lo) lo = v; } });
+    const up = Math.max(hi - S.cur, S.cur * 5e-4), dn = Math.max(S.cur - lo, S.cur * 5e-4);
+    const tgt = Math.min(Y0V * .9 / up, (1 - Y0V) * .9 / dn);
+    L.s = (reset || !L.s) ? tgt : Math.min(Math.exp(Math.log(L.s) + (Math.log(tgt) - Math.log(L.s)) * .12), tgt);
+    const s = L.s, V = p => Y0V + (S.cur - p) * s;
+    Y.u = new Float64Array(W); Y.V = []; Y.MV = PER.map(() => new Float64Array(W).fill(NaN));
+    for (let q = 0; q < W; q++) {
+      Y.u[q] = U0 + (U1 - U0) * (q + 1) / W;
+      const b = Y.bars[q]; Y.V.push({o: V(b.o), h: V(b.h), l: V(b.l), c: V(b.c)});
+      PER.forEach((_, pi) => { const v = Y.ma[pi][q]; if (v === v) Y.MV[pi][q] = V(v); });
+    }
+    Y.X = [];
+    PAIRS.forEach((pr, pk) => {
+      const a = Y.ma[pr[0]], b = Y.ma[pr[1]], A = Y.MV[pr[0]];
+      for (let q = 1; q < W; q++) {
+        const d0 = a[q - 1] - b[q - 1], d1 = a[q] - b[q];
+        if (d0 !== d0 || d1 !== d1) continue;
+        if ((d0 < 0 && d1 > 0) || (d0 > 0 && d1 < 0)) {
+          const f = d0 / (d0 - d1);
+          Y.X.push({u: Y.u[q - 1] + (Y.u[q] - Y.u[q - 1]) * f, v: A[q - 1] + (A[q] - A[q - 1]) * f, dir: d1 > d0 ? 1 : -1, pk});
+        }
+      }
+    });
+  });
+}
+
+/* ===== Zeichen-Bausteine ===== */
+const cv = document.getElementById('cv'), c = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, S = null;
+const rgba = (rgb, a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+
+function candles(Y, tr, a, K) {
+  const hw = (U1 - U0) / Y.W * .36;
+  c.globalAlpha = a;
+  for (let q = 0; q < Y.W; q++) {
+    const b = Y.V[q], u = Y.u[q], up = b.c <= b.o, col = up ? UP : DN;
+    const p1 = tr(u, b.h), p2 = tr(u, b.l);
+    c.strokeStyle = c.fillStyle = col; c.lineWidth = Math.max(.6, p1[2] * K);
+    c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.stroke();
+    let top = Math.min(b.o, b.c), bot = Math.max(b.o, b.c); if (bot - top < .004) bot = top + .004;
+    const A = tr(u - hw, top), B = tr(u + hw, top), C = tr(u + hw, bot), D = tr(u - hw, bot);
+    c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(C[0], C[1]); c.lineTo(D[0], D[1]); c.closePath(); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+function lines(Y, tr, a, K, idx, glow) {
+  [...idx].reverse().forEach(pi => {
+    const arr = Y.MV[pi]; let pen = false;
+    c.beginPath();
+    for (let q = 0; q < Y.W; q++) { const v = arr[q]; if (v !== v) { pen = false; continue; } const p = tr(Y.u[q], v); pen ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); pen = true; }
+    c.strokeStyle = rgba(MACOL[pi], a * MAA[pi]); c.lineWidth = MAW[pi] * K * tr(.5, .5)[2];
+    if (glow) { c.shadowColor = rgba(MACOL[pi], .9); c.shadowBlur = glow; }
+    c.stroke(); c.shadowBlur = 0;
+  });
+}
+function rings(Y, tr, a, rr, pks) {
+  Y.X.forEach(x => {
+    if (!pks.includes(x.pk)) return;
+    const p = tr(x.u, x.v), r = rr * p[2] * (x.pk === 3 ? 1.5 : 1);
+    c.beginPath(); c.arc(p[0], p[1], r, 0, TAU);
+    c.fillStyle = rgba(x.dir > 0 ? UPC : DNC, .85 * a); c.fill();
+    c.strokeStyle = rgba(Y.L.rgb, a); c.lineWidth = 1.6 * p[2]; c.stroke();
+  });
+}
+function nowDot(tr, a, r) {
+  const p = tr(U1, Y0V);
+  c.beginPath(); c.arc(p[0], p[1], r * p[2], 0, TAU); c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = 1.5 * p[2]; c.stroke();
+}
+function paneBox(tr, li, a, fa, grid) {
+  const rgb = LAY[li].rgb, P = [tr(0, 0), tr(1, 0), tr(1, 1), tr(0, 1)];
+  c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+  c.fillStyle = rgba(rgb, fa); c.fill(); c.strokeStyle = rgba(rgb, a); c.lineWidth = 1; c.stroke();
+  if (grid) {
+    c.strokeStyle = 'rgba(255,255,255,.045)';
+    c.beginPath();
+    for (let i = 1; i < 6; i++) { const a1 = tr(0, i / 6), a2 = tr(1, i / 6); c.moveTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); }
+    for (let i = 1; i < 8; i++) { const a1 = tr(i / 8, 0), a2 = tr(i / 8, 1); c.moveTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); }
+    c.stroke();
+    // Preis-Linie "jetzt"
+    const l1 = tr(0, Y0V), l2 = tr(1, Y0V);
+    c.setLineDash([3, 4]); c.strokeStyle = rgba(rgb, .3); c.beginPath(); c.moveTo(l1[0], l1[1]); c.lineTo(l2[0], l2[1]); c.stroke(); c.setLineDash([]);
+  }
+  const t = tr(.012, .05); c.fillStyle = rgba(rgb, .95); c.font = `600 ${Math.max(10, 12 * t[2])}px system-ui,sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(LAY[li].id, t[0], t[1]);
+}
+function proj3(R, th, ph, dz) {
+  const A = Math.max(1.3, Math.min(2.1, R.w / R.h * .95)), D = 5;
+  const unit = Math.min(R.w * .88 / (2 * A * 1.3), R.h * .84 / (2 * 1.3));
+  const ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ph), sp = Math.sin(ph);
+  return li => (u, v) => {
+    const X = (u - .5) * 2 * A, Y = (v - .5) * 2, Z = (li - 1) * dz;
+    const x1 = X * ct + Z * st, z1 = -X * st + Z * ct, y2 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp, s = D / (D + z2);
+    return [R.x + R.w / 2 + x1 * s * unit, R.y + R.h / 2 + y2 * s * unit, s];
+  };
+}
+
+/* ===== Variante A: Glasscheiben (Zeiteinheit = Tiefe) ===== */
+const CA = [.95, .8, .62];
+function varA(R, T) {
+  const P = proj3(R, .5 * Math.sin(T * .31), .2 + .07 * Math.sin(T * .23), .95), K = Math.max(.9, R.h / 430);
+  for (let li = 2; li >= 0; li--) {
+    const tr = P(li), Y = S.layers[li];
+    paneBox(tr, li, .55, .05, true);
+    candles(Y, tr, CA[li], K);
+    lines(Y, tr, CA[li], K, [0, 1, 2, 3], li === 0 ? 6 : 0);
+    rings(Y, tr, CA[li], Math.max(3.5, R.h * .008), [0, 1, 2]);
+  }
+  const p0 = P(0)(U1, Y0V), p2 = P(2)(U1, Y0V);
+  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5; c.shadowColor = '#fff'; c.shadowBlur = 8;
+  c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p2[0], p2[1]); c.stroke(); c.shadowBlur = 0;
+  for (let li = 0; li < 3; li++) nowDot(P(li), .95, 5);
+}
+
+/* ===== Hauptschleife (Vollbild, Klick = Pause, s = Screenshot, ?p= fixiert) ===== */
+const Q = new URLSearchParams(location.search), FIX = Q.has('p');
+const SWEEP = 1500, DUR = 50, HOLD = 4;
+let clock = 0, last = performance.now(), prevP = 0, paused = false;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+addEventListener('resize', resize); resize();
+addEventListener('click', () => { paused = !paused; });
+addEventListener('keydown', e => { if (e.key === 's') cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'tpf4d-A.png'; a.click(); }); });
+
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!paused) clock += dt;
+  const T = Q.has('r') ? +Q.get('r') : clock;
+  let p; if (FIX) p = +Q.get('p'); else { const ph = clock % (DUR + HOLD); p = Math.min(1, ph / DUR); }
+  const reset = FIX || p < prevP; prevP = p;
+  const t = Math.round(n - 1 - SWEEP * (1 - p));
+  S = snap(t); prep(S, reset);
+
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  const R = {x: 0, y: 0, w: W, h: H};
+  c.save(); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip();
+  c.fillStyle = '#050608'; c.fillRect(R.x, R.y, R.w, R.h);
+  varA(R, T);
+  c.restore();
+  c.textBaseline = 'top'; c.textAlign = 'left';
+  c.fillStyle = '#e6e8ec'; c.font = '600 15px system-ui,sans-serif'; c.fillText('A  Glasscheiben', 14, 12);
+  c.fillStyle = '#7d818c'; c.font = '12px system-ui,sans-serif'; c.fillText('Zeiteinheit = Tiefe · 3 Ebenen (1m/30m/1h) · MA-Ribbon: 20 hellblau · 50 gelb · 100 orange · 200 rot (4D-7) · Klick = Pause · s = Screenshot', 14, 32);
+  if (!FIX) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AUGUR — TPF Low-Pass Filter Research · Overview</title>
+<link rel="icon" type="image/png" href="AUGUR-LOGO.png">
+<meta name="description" content="AUGUR: the TPF model that reads the market's run-axis — remaining distance & remaining time to the next turn, calibrated across 7 low-pass filters × 9 timeframes. Research overview, not investment advice.">
+<style>
+:root{
+  --bg:#0a0e14; --bg2:#0f1520; --card:#121a26; --line:#1e2a3a;
+  --tx:#dbe4f0; --dim:#8fa1b8; --acc:#7fd4ff;
+  --ma20:#7fd4ff; --ma50:#ffd54a; --ma100:#ff9a3c; --ma200:#ff4d4d;
+  --ok:#57d98a; --warn:#ff6b6b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:16px/1.65 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+a{color:var(--acc);text-decoration:none} a:hover{text-decoration:underline}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.15;letter-spacing:-.5px}
+.kicker{font-size:12.5px;font-weight:600;letter-spacing:2.2px;color:var(--dim);margin-bottom:14px}
+h2{font-size:clamp(21px,3vw,28px);margin:0 0 14px;letter-spacing:-.3px}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px}
+.dim{color:var(--dim)}
+.small{font-size:13.5px}
+header{position:sticky;top:0;background:rgba(10,14,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:9}
+header .wrap{display:flex;align-items:center;gap:18px;height:54px}
+.logo{font-weight:700;letter-spacing:.3px}
+.logo b{color:var(--ma20)}
+.logo img{height:28px;vertical-align:-8px;border-radius:6px;margin-right:8px}
+.herologo{display:block;height:88px;border-radius:18px;margin-bottom:18px}
+nav{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+nav a{color:var(--dim);font-size:14px}
+nav a:hover{color:var(--tx);text-decoration:none}
+.lang{border:1px solid var(--line);border-radius:6px;padding:2px 9px;font-weight:600}
+section{padding:52px 0;border-bottom:1px solid var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:22px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:block}
+.tile:hover{border-color:var(--acc);text-decoration:none}
+.tile b{display:block;margin-bottom:4px}
+.tile span{color:var(--dim);font-size:14px}
+.cd{background:linear-gradient(180deg,#101a2a,#0c1320);border:1px solid var(--line);border-radius:16px;padding:26px 26px 20px}
+.cd-num{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 6px}
+.cd-cell{background:#0b111c;border:1px solid var(--line);border-radius:10px;min-width:92px;padding:12px 10px;text-align:center}
+.cd-cell b{font-size:clamp(26px,4vw,40px);font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+.cd-cell span{color:var(--dim);font-size:12px;letter-spacing:.6px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 11px;color:var(--dim);margin:2px 4px 2px 0}
+.tag.a{border-color:var(--ma20);color:var(--ma20)}
+.tag.b{border-color:var(--ma50);color:var(--ma50)}
+.tag.c{border-color:var(--ma100);color:var(--ma100)}
+.tag.d{border-color:var(--ma200);color:var(--ma200)}
+.tl{position:relative;margin-left:10px;padding-left:26px;border-left:2px solid var(--line)}
+.tl-item{position:relative;padding:0 0 22px}
+.tl-item::before{content:"";position:absolute;left:-34px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--dot,var(--acc));box-shadow:0 0 10px var(--dot,var(--acc))}
+.tl-item.future::before{background:transparent;border:2px dashed var(--ma200);box-shadow:none}
+.tl-item b.date{color:var(--dim);font-size:13px;letter-spacing:.4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.frame{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000}
+.frame iframe{display:block;width:100%;height:520px;border:0}
+.frame .full{position:absolute;top:10px;right:10px;background:rgba(10,14,20,.85);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12.5px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13.5px;color:var(--dim)}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+ul.clean{list-style:none}
+ul.clean li{padding:7px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+ul.clean li:last-child{border:0}
+code{background:#0b111c;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--acc)}
+footer{padding:34px 0 50px;color:var(--dim);font-size:13.5px}
+@media(max-width:640px){.frame iframe{height:380px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo"><img src="AUGUR-LOGO.png" alt="AUGUR logo">AUGUR<b>·</b>TPF</div>
+    <nav>
+      <a href="#mission">Mission</a>
+      <a href="#countdown">Countdown</a>
+      <a href="#timeline">Timeline</a>
+      <a href="#journal">Journal</a>
+      <a href="#data">Data</a>
+      <a href="#models">Models</a>
+      <a href="#4d">4D</a>
+      <a href="#honesty">Honesty</a>
+      <a class="lang" href="de/index.html">DE</a>
+    </nav>
+  </div>
+</header>
+
+<!-- S1 · HERO -->
+<section id="mission">
+  <div class="wrap">
+    <img class="herologo" src="AUGUR-LOGO.png" alt="AUGUR — logo: noise (zigzag) → low-pass (smooth curve) → prediction fan (dots)">
+    <p class="kicker">RESEARCH PROJECT · BTC · PRE-REGISTERED · OOS 2027</p>
+    <h1><span style="color:var(--ma20)">AUGUR</span> — reading the market's run-axis.</h1>
+    <p style="margin-top:16px;max-width:840px"><b>AUGUR</b> is this project's model — named after the Roman
+    <b>augur who read the future from fine signs</b>: <b>AUGUR reads the future out of the noise</b> — the fine
+    signs are the states of our MA system.
+    Seven moving averages as low-pass filters (2·5·9·20·50·100·200) across nine timeframes produce a state
+    vector every minute — from which AUGUR calibrates <b>how much distance</b> and <b>how much time</b> remain
+    until the next turn (remaining distance / remaining time). No guessing, no signals: a <b>calibrated
+    quantile distribution</b> — later the recommendation layer, eventually part of a trading tool.
+    Discipline: pre-registration, frozen artifacts, purged cross-validation, an honest OOS in 2027.</p>
+    <p class="dim small" style="margin-top:10px;font-style:italic">"We don't read the price — we read the MA system."</p>
+    <div class="tiles">
+      <a class="tile" href="#journal"><b>📓 Research journal</b><span>Every decision, every retraction — public.</span></a>
+      <a class="tile" href="#data"><b>🗂 Data & shadow chain</b><span>Daily at 02:10: 3 assets, 1 m, zero gaps, SHA chain.</span></a>
+      <a class="tile" href="#models"><b>🧠 Models</b><span>m4-v1.0 (BTC) · m4-eth-v1.0 — frozen, SHA-signed.</span></a>
+      <a class="tile" href="#4d"><b>🪟 4D views</b><span>Time as depth — the MA system as a landscape.</span></a>
+    </div>
+    <p class="dim small" style="margin-top:16px">Strand 3 of the monorepo <code>BTC-MA-SPEC-FUTURE</code> ·
+    Research repo: <a href="https://github.com/ogerly/tpf-forschung">ogerly/tpf-forschung</a> ·
+    Agent standard: <code>AAMS/2.6.0</code></p>
+  </div>
+</section>
+
+<!-- S2 · COUNTDOWN -->
+<section id="countdown">
+  <div class="wrap">
+    <h2>When does the next model arrive?</h2>
+    <div class="cd">
+      <span class="tag b">AUGUR v1.1</span>
+      <p>The next <b>market model</b> — <b>AUGUR v1.1</b> — is built <b>after E1</b>: the first honest
+      out-of-sample judge. Its data is being collected day by day by the shadow chain right now.
+      We deliberately do not retrain before then: every peek at the new data would consume it
+      (leakage, multiple testing). <b>That's why this countdown is discipline, not date-trading.</b></p>
+      <div class="cd-num">
+        <div class="cd-cell"><b id="cdD">—</b><span>DAYS</span></div>
+        <div class="cd-cell"><b id="cdH">—</b><span>HRS</span></div>
+        <div class="cd-cell"><b id="cdM">—</b><span>MIN</span></div>
+        <div class="cd-cell"><b id="cdS">—</b><span>SEC</span></div>
+      </div>
+      <p class="small dim">Target: <b>March 31, 2027</b> — <b>E1-EVAL</b> (calibration, predicted vs. realized, PBO
+      pre-registered). After that: the <b>AUGUR v1.1</b> refresh on shadow data. E2 Jun 30 · E3 Sep 30 · E4 Dec 31, 2027 —
+      no retraining before E4.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>In parallel (no countdown): K-3 — the agent learns from itself</h3>
+      <p class="small">Next to the market model, we distill the audited v6 agent traces into the local
+      27B model (QLoRA, SFT 2,378 + DPO 67) — <b>behavioral similarity in the engine format, laboratory
+      scale</b>. Night run Dec 8–9: SFT 149/149, loss 6.16 → 0.64. No trading connection, no edge claim.</p>
+    </div>
+  </div>
+</section>
+
+<!-- S3 · TIMELINE -->
+<section id="timeline">
+  <div class="wrap">
+    <h2>Seeing through time</h2>
+    <p class="dim">From the founding decision to the first honest OOS judge — 14 milestones, every retraction
+    included. The full path lives in the <a href="https://huggingface.co/spaces/ogerl/tpf-forschungstagebuch">journal</a>.</p>
+    <div class="tl" style="margin-top:22px">
+      <div class="tl-item" style="--dot:var(--ma20)"><b class="date">Nov 11, 2026</b> · <b>Founding</b> — MAs as low-pass filters: state vector S(t), MA200 = reference axis, 9 TFs, 1 m master clock (D-1…D-10). <a href="https://github.com/ogerly/tpf-forschung">WP-001</a></div>
+      <div class="tl-item" style="--dot:var(--ma50)"><b class="date">Nov 12, 2026</b> · <b>M3 + first retraction</b> — "compression before the move" does not exist; U-3 = a definition artifact. Honest base rates instead of pretty signals. <a href="https://github.com/ogerly/tpf-forschung">WP-002</a></div>
+      <div class="tl-item" style="--dot:var(--ma100)"><b class="date">Nov 14–16</b> · <b>D-38</b> — the human as calibration: 83 % vs. 19 % automation (later honestly reframed: backward calibration). Run scale = 12 h.</div>
+      <div class="tl-item" style="--dot:var(--ma20)"><b class="date">Nov 17–19</b> · <b>Phase D</b> — the run-axis as primary axis: in-sample p = 0.000 (all 4 null targets), OOS 1× sign-stable, damped (~2.5–3×). <a href="https://github.com/ogerly/tpf-forschung">WP-014</a></div>
+      <div class="tl-item" style="--dot:var(--ma50)"><b class="date">Nov 20–22</b> · <b>Phase E</b> — transfer to ETH: duration survives damped (6.7 % of IS), amplitude does not.</div>
+      <div class="tl-item" style="--dot:var(--ma100)"><b class="date">Nov 22, 2026</b> · <b>Freeze v1.0 + shadow start + D-46 repair</b> — 70 artifacts SHA-signed; daily 1 m collection for OOS-2027; the leaky M0 is repaired causally — the contrast holds. <a href="https://github.com/ogerly/tpf-forschung">WP-021/020/023</a></div>
+      <div class="tl-item" style="--dot:var(--ma200)"><b class="date">Nov 23, 2026</b> · <b>m4-v1.0 frozen</b> — the first model (HGBR quantile, 391 features, causal baseline, 11/11 self-tests).</div>
+      <div class="tl-item" style="--dot:var(--ma20)"><b class="date">Nov 27–Dec 1</b> · <b>v6-FREE</b> — 54 agent runs + K-1 audit (PBO/DSR): core claim robust (p = 3.09e-33), SR edge does not survive deflation. <a href="https://github.com/ogerly/tpf-forschung">WP-033/042/043</a></div>
+      <div class="tl-item" style="--dot:var(--ma50)"><b class="date">Nov 28–Dec 2</b> · <b>External replication (Rolf Hafner)</b> — rounds 1–3 · <b>the D-43 verdict: under purged CV the contrast turns negative</b> (amp −11 % / dur −32 %) — the in-sample advantage was structure, not edge. Plus T-Ext-R2 power analysis.</div>
+      <div class="tl-item" style="--dot:var(--ma100)"><b class="date">Dec 1, 2026</b> · <b>Public</b> — research repo <a href="https://github.com/ogerly/tpf-forschung">ogerly/tpf-forschung</a> + traces dataset (18,361 rows, scrubbed).</div>
+      <div class="tl-item" style="--dot:var(--ma200)"><b class="date">Dec 1–2</b> · <b>v5d</b> — forum intervention arms: herd ≤ 0.9 % (no herding), first-follow 77–89 %.</div>
+      <div class="tl-item" style="--dot:var(--ma20)"><b class="date">Dec 3, 2026</b> · <b>B5 + B6 + WH-005</b> — LightGBM reproduces the contrast (2–7 %, family-robust) · m4-eth-v1.0 frozen · tuning/training discipline as a whitepaper.</div>
+      <div class="tl-item" style="--dot:var(--ma50)"><b class="date">Dec 5–8</b> · <b>Self-check</b> — the Hendrycks lesson (ch. 26) → 5 safety probes for our agents (5/5 PASS) · explorer warning sharpened (purged CV now stated in public).</div>
+      <div class="tl-item" style="--dot:var(--ma100)"><b class="date">Dec 8–9</b> · <b>T-1: the agent learns from itself</b> — K-3 night run: SFT 149/149 (loss 6.16 → 0.64), two API-drift crashes fixed, continuation instead of repetition.</div>
+      <div class="tl-item future"><b class="date">Mar 31, 2027</b> · <b>E1 — the first honest OOS judge</b> (PBO pre-registered) → then AUGUR v1.1. <a href="#countdown">Countdown above.</a></div>
+      <div class="tl-item future"><b class="date">Jun 30 / Sep 30 / Dec 31, 2027</b> · <b>E2 · E3 · E4</b> — no retraining before E4.</div>
+    </div>
+  </div>
+</section>
+
+<!-- S4 · JOURNAL -->
+<section id="journal">
+  <div class="wrap">
+    <h2>The research journal</h2>
+    <p>Every decision — including the painful ones — goes public in the journal: 27 chapters plus a list of
+    everything we have retracted. Where to start:</p>
+    <div class="grid2">
+      <div class="card"><h3>The journal works (2) + rounds 2/3</h3><p class="small dim">External replication, the D-43
+      turn, the power question for 2027 — and why falsifications are results.</p></div>
+      <div class="card"><h3>ETH learns too + the throttled line</h3><p class="small dim">The second model and the
+      discipline before it; infrastructure is part of the experiment (ch. 24–25).</p></div>
+      <div class="card"><h3>Selection among agents</h3><p class="small dim">The paper behind a scenario (Hendrycks
+      2023) and our countermeasures (ch. 26).</p></div>
+      <div class="card"><h3>The night it woke up twice</h3><p class="small dim">T-1: SFT done, API drift fixed, counted
+      runs stay counted (ch. 27).</p></div>
+    </div>
+    <p>📓 <a href="https://huggingface.co/spaces/ogerl/tpf-forschungstagebuch">Journal (Hugging Face)</a> ·
+    🪞 <a href="https://github.com/ogerly/tpf-forschungstagebuch">Mirror (GitHub)</a> ·
+    <span class="dim small">The detailed diary — <b>German original, deliberately not translated</b> (D-J10
+    exception): the overview speaks English; the diary keeps its working language.</span></p>
+  </div>
+</section>
+
+<!-- S5 · DATA -->
+<section id="data">
+  <div class="wrap">
+    <h2>Data & shadow chain</h2>
+    <p>Since Nov 22, an idempotent chain runs daily at 02:10 (Windows task → WSL):
+    <b>collect → predict</b>. Only closed 1 m candles, atomic writes, SHA chain, 5 hard self-tests per run.
+    Missed days are backfilled automatically.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Archive <span class="dim small">(as of Dec 9, 2026, 01:08 UTC)</span></h3>
+        <ul class="clean">
+          <li>BTCUSDT — <b>40,029</b> candles · since Nov 11</li>
+          <li>ETHUSDT — <b>26,210</b> candles · since Nov 20</li>
+          <li>XRPUSDT — <b>23,684</b> candles · since Nov 22</li>
+          <li>Gaps: <b>0</b> · parity with M1 archive: bit-exact</li>
+          <li>Predictions (m4-v1.0, +2 daily): <b>BTC 56 · ETH 37</b></li>
+        </ul>
+        <p class="small dim">The archive grows daily — by E1 it will be ~120 days of clean
+        out-of-sample. None of it is touched before E1.</p>
+      </div>
+      <div class="card">
+        <h3>Public artifacts</h3>
+        <ul class="clean">
+          <li>🗂 <a href="https://huggingface.co/datasets/ogerl/tpf-trainingsdaten-v1">tpf-trainingsdaten-v1</a> — aggregated slice (no raw dumps)</li>
+          <li>🧾 <a href="https://huggingface.co/datasets/ogerl/tpf-robo-traces-v1">tpf-robo-traces-v1</a> — 18,361 agent traces (STS format, scrubbed)</li>
+          <li>🧪 <a href="https://github.com/ogerly/tpf-forschung">ogerly/tpf-forschung</a> — spec + code + registry (pre-registered tests)</li>
+        </ul>
+        <p class="small dim">Raw klines stay local (D-47 freeze v1.0, SHA <code>af72229d…</code>) — download scripts instead of dumps.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S6 · MODELS -->
+<section id="models">
+  <div class="wrap">
+    <h2>Models</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="tag a">AUGUR m4-v1.0</span> BTC first model</h3>
+        <p class="small">HGBR quantile (k3 × p50 × remaining distance/time @ 12 h), 391 features, causal
+        baseline (D-53). Freeze v1.0 data basis, 11/11 self-tests, joblib + ONNX.
+        <a href="https://huggingface.co/ogerl/tpf-erstmodell-v1">ogerl/tpf-erstmodell-v1</a> (public).</p>
+        <p class="small dim">Role today: a <b>calibrating reading</b> in the explorer — not a signal.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag b">m4-eth-v1.0</span> ETH first model</h3>
+        <p class="small">1:1 mirror of the freeze on the ETH matrices, 11/11 self-tests, in-sample claims
+        with the Phase-E OOS citation (amp no transfer · dur 6.7 % of IS). Repo gate open (user).</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag c">The D-43 verdict</span></h3>
+        <p class="small">Under purged CV (K=5, 15 d embargo) the M1&gt;M0 contrast turns negative
+        (amp −11 % / dur −32 % vs. IS +67/+62 %); the shift null fully absorbs amp.
+        <b>What is visible in-sample is structure — not edge.</b> (I-7)</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag d">Discipline</span></h3>
+        <p class="small">Pre-registration before the run · freeze = SHA + self-tests · numbers are never
+        relabeled (D-55) · OOS exactly 1× per question (D-21) · next market model only after E1 (T-3).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S7 · 4D -->
+<section id="4d">
+  <div class="wrap">
+    <h2>4D — the MA system as a landscape</h2>
+    <p>Our way of thinking in one picture: three timeframes (1 m / 30 m / 1 h) as <b>transparent
+    glass panes in depth</b> — each pane shows its state, intersections light up.
+    "Those who think well see time not as a line, but as a space."</p>
+    <div class="frame">
+      <iframe src="A-glasscheiben.html" title="TPF-4D — View A: Glass panes (live)"></iframe>
+      <a class="full" href="A-glasscheiben.html" target="_blank" rel="noopener">Fullscreen ↗</a>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--ma20)"></i>MA20</span>
+      <span><i style="background:var(--ma50)"></i>MA50</span>
+      <span><i style="background:var(--ma100)"></i>MA100</span>
+      <span><i style="background:var(--ma200)"></i>MA200</span>
+    </div>
+    <p class="small dim" style="margin-top:12px">More views (fans · trend carpet · trend mountains ·
+    layer mountains) grow in the dedicated strand <code>tpf-4d/</code> — they join here once the design
+    is approved. Optics only, no research claims (4D-6).</p>
+  </div>
+</section>
+
+<!-- S8 · HONESTY -->
+<section id="honesty">
+  <div class="wrap">
+    <h2>Honesty is the method</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Rules</h3>
+        <ul class="clean">
+          <li><b>I-7</b> — no edge claim without evidence; "no edge" would have been equally valid.</li>
+          <li><b>D-55</b> — numbers are never relabeled; the characterization (in-sample / CV / OOS / lab) is part of the number.</li>
+          <li><b>D-21</b> — out-of-sample exactly 1× per question; afterwards shadow-2027.</li>
+          <li><b>Pre-registration</b> — criteria fixed before the run (eval dates E1–E4 included).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>The honesty footprint (retracted)</h3>
+        <ul class="clean">
+          <li>"1 m leads 15 m" · "compression before the move"</li>
+          <li>"50/100 pull-in confirmed" (base rate)</li>
+          <li>U-3 break rate · cascade visibility</li>
+          <li>D-38 "calibration holds" (→ <i>consistent</i>) · the v5b first winner</li>
+          <li>The "pioneer" reading of D-38 (backward calibration)</li>
+        </ul>
+        <p class="small dim">Every single retraction was truly important.</p>
+      </div>
+    </div>
+    <p class="small dim" style="margin-top:14px">The real test runs — timed, not peeked — in the
+    <b>live shadow 2027</b> (E1–E4). Everything here is descriptive research on a sample.
+    No investment advice, no trading signals, no promises of profit.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>TPF — low-pass filter research (strand 3), model <b>AUGUR</b> · part of the monorepo <code>BTC-MA-SPEC-FUTURE</code> ·
+    agent standard <code>AAMS/2.6.0</code> · 4D strand: <code>tpf-4d/</code> (its own subproject).</p>
+    <p class="small">Last update: Dec 9, 2026 · Shadow: BTC 40,029 / ETH 26,210 / XRP 23,684 ·
+    Countdown target: E1 Mar 31, 2027 · Feedback via <a href="https://github.com/ogerly/tpf-forschung">tpf-forschung</a>.</p>
+  </div>
+</footer>
+
+<script>
+'use strict';
+/* Countdown → E1 Mar 31, 2027 00:00 (Europe/Berlin) */
+const ZIEL = new Date("2027-03-31T00:00:00+01:00").getTime();
+const pad = n => String(n).padStart(2, "0");
+function tick(){
+  const d = Math.max(0, ZIEL - Date.now());
+  const s = Math.floor(d / 1000);
+  document.getElementById("cdD").textContent = Math.floor(s / 86400);
+  document.getElementById("cdH").textContent = pad(Math.floor(s % 86400 / 3600));
+  document.getElementById("cdM").textContent = pad(Math.floor(s % 3600 / 60));
+  document.getElementById("cdS").textContent = pad(s % 60);
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
